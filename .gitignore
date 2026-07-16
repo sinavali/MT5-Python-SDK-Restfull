@@ -148,6 +148,11 @@ venv.bak/
 .spyderproject
 .spyproject
 
+# Project-specific
+logs/
+config.*.local.json
+
+
 # Rope project settings
 .ropeproject
 
@@ -207,4 +212,4 @@ marimo/_lsp/
 __marimo__/
 
 
-config.live.json
+# config.live.json is tracked (DUMMY values) so --live mode works out of the box
