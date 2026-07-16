@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from src.main import build_app
 from src.config import load_config
 from src.services.mt5_service import MT5Manager
+from src.routers import ws
 
 @pytest.fixture
 def mock_config():
@@ -44,7 +45,9 @@ def mock_mt5():
 
 @pytest.fixture
 def app(mock_config):
-    return build_app(mock_config)
+    app = build_app(mock_config)
+    app.include_router(ws.router)
+    return app
 
 @pytest.fixture
 def client(app):
