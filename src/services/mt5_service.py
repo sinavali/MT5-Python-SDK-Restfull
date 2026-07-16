@@ -228,11 +228,11 @@ class MT5Manager:
                 order_type_raw = str(payload.get("order_type", "")).upper()
                 price = payload.get("price", None)
                 stop_limit_price = payload.get("stop_limit_price", None)
-                sl = payload.get("sl", 0.0) or 0.0
-                tp = payload.get("tp", 0.0) or 0.0
+                sl = payload.get("sl") if payload.get("sl") is not None else 0.0
+                tp = payload.get("tp") if payload.get("tp") is not None else 0.0
                 deviation = int(payload.get("deviation", 10) or 10)
                 client_comment = payload.get("comment", "")
-                magic = payload.get("magic", None) or self._account_cfg.get("magic") if self._account_cfg else None
+                magic = payload.get("magic") if payload.get("magic") is not None else (self._account_cfg.get("magic") if self._account_cfg else None)
                 client_id = payload.get("client_id", None)
 
                 # ensure symbol selected/visible
@@ -273,6 +273,10 @@ class MT5Manager:
                     if mt5_kind is None:
                         return self._response(False, f"Unsupported or unavailable order_type: {order_type_raw}")
 
+                # STOP_LIMIT orders require a stop_limit_price
+                if chosen_kind_str.endswith("STOP_LIMIT") and stop_limit_price is None:
+                    return self._response(False, "stop_limit_price is required for *_STOP_LIMIT order types")
+
                 # Determine whether it's market or pending
                 is_market = mt5_kind in (getattr(mt5, "ORDER_TYPE_BUY", None), getattr(mt5, "ORDER_TYPE_SELL", None)) and order_type_raw in ("BUY", "SELL", "MARKET")
 
@@ -312,6 +316,7 @@ class MT5Manager:
                     "volume": float(volume),
                     "type": mt5_kind,
                     "price": float(price) if price is not None else 0.0,
+                    "stoplimit": float(stop_limit_price) if stop_limit_price is not None else 0.0,
                     "sl": float(sl) if sl else 0.0,
                     "tp": float(tp) if tp else 0.0,
                     "deviation": int(deviation),

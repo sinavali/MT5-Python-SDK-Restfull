@@ -34,6 +34,8 @@ def mock_mt5():
         mock.ORDER_TYPE_SELL = 1
         mock.ORDER_TYPE_BUY_LIMIT = 2
         mock.ORDER_TYPE_SELL_LIMIT = 3
+        mock.ORDER_TYPE_BUY_STOP_LIMIT = 4
+        mock.ORDER_TYPE_SELL_STOP_LIMIT = 5
         mock.TRADE_ACTION_DEAL = 0
         mock.TRADE_ACTION_PENDING = 1
         mock.TRADE_ACTION_MODIFY = 5
