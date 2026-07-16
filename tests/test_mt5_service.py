@@ -69,6 +69,33 @@ def test_place_order_smart_limit_too_close(manager, mock_mt5):
     assert not res["success"]
     assert "too close" in res["message"]
 
+def test_place_order_buy_stop_limit_with_stop_limit_price(manager, mock_mt5):
+    manager._initialized = True
+    payload = {"symbol": "EURUSD", "volume": 0.01, "order_type": "BUY_STOP_LIMIT", "price": 1.0900, "stop_limit_price": 1.0910}
+    mock_mt5.order_send.return_value = MagicMock(retcode=mock_mt5.TRADE_RETCODE_DONE, order=12350)
+    res = manager.place_order(payload)
+    assert res["success"]
+    sent = mock_mt5.order_send.call_args[0][0]
+    assert sent["type"] == mock_mt5.ORDER_TYPE_BUY_STOP_LIMIT
+    assert sent["stoplimit"] == 1.0910
+
+def test_place_order_buy_stop_limit_missing_stop_limit_price(manager, mock_mt5):
+    manager._initialized = True
+    payload = {"symbol": "EURUSD", "volume": 0.01, "order_type": "BUY_STOP_LIMIT", "price": 1.0900}
+    res = manager.place_order(payload)
+    assert not res["success"]
+    assert "stop_limit_price" in res["message"]
+
+def test_place_order_magic_zero_preserved(manager, mock_mt5):
+    manager._initialized = True
+    manager._account_cfg = {"magic": 999}
+    payload = {"symbol": "EURUSD", "volume": 0.01, "order_type": "BUY", "magic": 0}
+    mock_mt5.order_send.return_value = MagicMock(retcode=mock_mt5.TRADE_RETCODE_DONE, order=12351)
+    res = manager.place_order(payload)
+    assert res["success"]
+    sent = mock_mt5.order_send.call_args[0][0]
+    assert sent["magic"] == 0
+
 def test_place_order_invalid_volume(manager, mock_mt5):
     manager._initialized = True
     payload = {"symbol": "EURUSD", "volume": 0, "order_type": "BUY"}
