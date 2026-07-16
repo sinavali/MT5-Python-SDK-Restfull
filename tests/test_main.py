@@ -50,13 +50,12 @@ def test_main_init_fail(mock_log, mock_detect, mock_load, mock_init, mock_run):
 
 
 def test_signal_handler():
-    with patch("src.main.mt5_manager.shutdown") as mock_shut, patch(
+    with patch(
         "src.main.sys.exit"
     ) as mock_exit, patch(
         "src.main.logger"
     ) as mock_logger:  # <-- patch the real logger
         _signal_handler(signal.SIGTERM, None)
-        mock_shut.assert_called_once()
         mock_exit.assert_called_once_with(0)
         mock_logger.info.assert_called_once_with(
             "Received termination signal (%s). Shutting down.", signal.SIGTERM

@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import logging
 import signal
-import sys
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 import uvicorn
 import asyncio
@@ -21,8 +21,25 @@ from src.routers.ws import candle_watcher
 logger = logging.getLogger(__name__)
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = asyncio.create_task(candle_watcher())
+    try:
+        yield
+    finally:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+        try:
+            mt5_manager.shutdown()
+        except Exception:
+            logger.exception("Error during shutdown")
+
+
 def build_app(cfg: dict) -> FastAPI:
-    app = FastAPI(title="MT5 Order Manager", version="0.1.0")
+    app = FastAPI(title="MT5 Order Manager", version="0.1.0", lifespan=lifespan)
 
     from src.routers import orders
 
@@ -37,10 +54,6 @@ def build_app(cfg: dict) -> FastAPI:
 
 def _signal_handler(signum, frame):
     logger.info("Received termination signal (%s). Shutting down.", signum)
-    try:
-        mt5_manager.shutdown()
-    except Exception:
-        logger.exception("Error during shutdown")
     sys.exit(0)
 
 
@@ -80,10 +93,6 @@ def main(argv=None):
 
     app = build_app(cfg)
     app.include_router(ws.router)
-
-    @app.on_event("startup")
-    async def start_candle_task():
-        asyncio.create_task(candle_watcher())
 
     host = cfg.get("server", {}).get("host", "127.0.0.1")
     port = int(cfg.get("server", {}).get("port", 5100))
